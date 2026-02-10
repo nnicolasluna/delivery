@@ -1,0 +1,9 @@
+import { UserService } from '../../application/use-cases/user.service';
+import { CreateUserDto } from '../../application/dtos/create-user.dto';
+import { User } from '../../domain/entities/user.entity';
+export declare class UserController {
+    private readonly userService;
+    constructor(userService: UserService);
+    create(createUserDto: CreateUserDto): Promise<User>;
+    findAll(): Promise<User[]>;
+}
