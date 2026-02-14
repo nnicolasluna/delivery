@@ -13,12 +13,28 @@ const app_service_1 = require("./app.service");
 const user_module_1 = require("./infrastructure/modules/user.module");
 const role_module_1 = require("./infrastructure/modules/role.module");
 const auth_module_1 = require("./infrastructure/modules/auth.module");
+const profile_module_1 = require("./infrastructure/modules/profile.module");
+const courier_module_1 = require("./infrastructure/modules/courier.module");
+const merchant_module_1 = require("./infrastructure/modules/merchant.module");
+const product_module_1 = require("./infrastructure/modules/product.module");
+const product_category_module_1 = require("./infrastructure/modules/product-category.module");
+const order_module_1 = require("./infrastructure/modules/order.module");
 let AppModule = class AppModule {
 };
 exports.AppModule = AppModule;
 exports.AppModule = AppModule = __decorate([
     (0, common_1.Module)({
-        imports: [user_module_1.UserModule, role_module_1.RoleModule, auth_module_1.AuthModule],
+        imports: [
+            user_module_1.UserModule,
+            role_module_1.RoleModule,
+            auth_module_1.AuthModule,
+            profile_module_1.ProfileModule,
+            courier_module_1.CourierModule,
+            merchant_module_1.MerchantModule,
+            product_module_1.ProductModule,
+            product_category_module_1.ProductCategoryModule,
+            order_module_1.OrderModule,
+        ],
         controllers: [app_controller_1.AppController],
         providers: [app_service_1.AppService],
     })

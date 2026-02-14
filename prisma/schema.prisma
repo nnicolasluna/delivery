@@ -14,7 +14,11 @@ model User {
   isActive  Boolean  @default(true) @map("is_active")
   createdAt DateTime @default(now()) @map("created_at")
 
-  roles UserRole[]
+  roles     UserRole[]
+  profile   Profile?
+  courier   Courier?
+  merchants Merchant[]
+  clientOrders Order[] @relation("ClientOrders")
 
   @@map("users")
 }
@@ -58,4 +62,148 @@ model RolePermission {
 
   @@id([roleId, permissionId])
   @@map("role_permissions")
+}
+
+// ============================================
+// 2. Perfiles y Repartidores
+// ============================================
+
+model Profile {
+  id                  String   @id @default(uuid())
+  userId              String   @unique @map("user_id")
+  nombre              String
+  apellido            String
+  telefono            String
+  direccionPrincipal  String   @map("direccion_principal")
+  createdAt           DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("profiles")
+}
+
+model Courier {
+  id              String   @id @default(uuid())
+  userId          String   @unique @map("user_id")
+  tipoVehiculo    String   @map("tipo_vehiculo")
+  placa           String
+  latActual       Float?   @map("lat_actual")
+  lngActual       Float?   @map("lng_actual")
+  estaDisponible  Boolean  @default(true) @map("esta_disponible")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orders Order[]
+
+  @@map("couriers")
+}
+
+// ============================================
+// 3. Comercios y Menú
+// ============================================
+
+model Merchant {
+  id              String   @id @default(uuid())
+  adminUserId     String   @map("admin_user_id")
+  nombre          String
+  categoria       String
+  direccion       String
+  ubicacionLat    Float    @map("ubicacion_lat")
+  ubicacionLng    Float    @map("ubicacion_lng")
+  rating          Float    @default(0.0)
+  configHorarios  Json?    @map("config_horarios")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  adminUser         User              @relation(fields: [adminUserId], references: [id], onDelete: Cascade)
+  products          Product[]
+  productCategories ProductCategory[]
+  orders Order[]
+
+  @@map("merchants")
+}
+
+model Product {
+  id              String   @id @default(uuid())
+  merchantId      String   @map("merchant_id")
+  nombre          String
+  descripcion     String
+  precio          Decimal  @db.Decimal(10, 2)
+  imagenUrl       String?  @map("imagen_url")
+  estaDisponible  Boolean  @default(true) @map("esta_disponible")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  merchant Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  orderItems OrderItem[]
+
+  @@map("products")
+}
+
+model ProductCategory {
+  id         String   @id @default(uuid())
+  merchantId String   @map("merchant_id")
+  nombre     String
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  merchant Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+
+  @@map("product_categories")
+}
+
+// ============================================
+// 4. Pedidos y Logística
+// ============================================
+
+model Order {
+  id              String   @id @default(uuid())
+  clientId        String   @map("client_id")
+  merchantId      String   @map("merchant_id")
+  courierId       String?  @map("courier_id")
+  promotionId     String?  @map("promotion_id")
+  status          String   // 'pendiente', 'preparando', 'en_camino', 'entregado', 'cancelado'
+  
+  subtotal        Decimal  @db.Decimal(10, 2)
+  costoEnvio      Decimal  @map("costo_envio") @db.Decimal(10, 2)
+  montoDescuento  Decimal  @default(0) @map("monto_descuento") @db.Decimal(10, 2)
+  total           Decimal  @db.Decimal(10, 2)
+  
+  direccionEntrega String  @map("direccion_entrega")
+  entregaLat       Float   @map("entrega_lat")
+  entregaLng       Float   @map("entrega_lng")
+  
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  client          User              @relation("ClientOrders", fields: [clientId], references: [id])
+  merchant        Merchant          @relation(fields: [merchantId], references: [id])
+  courier         Courier?          @relation(fields: [courierId], references: [id])
+  
+  items           OrderItem[]
+  statusHistory   OrderStatusHistory[]
+
+  @@map("orders")
+}
+
+model OrderItem {
+  id             String   @id @default(uuid())
+  orderId        String   @map("order_id")
+  productId      String   @map("product_id")
+  cantidad       Int
+  precioUnitario Decimal  @map("precio_unitario") @db.Decimal(10, 2)
+
+  order          Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product        Product  @relation(fields: [productId], references: [id])
+
+  @@map("order_items")
+}
+
+model OrderStatusHistory {
+  id             String   @id @default(uuid())
+  orderId        String   @map("order_id")
+  statusAnterior String?  @map("status_anterior")
+  statusNuevo    String   @map("status_nuevo")
+  fecha          DateTime @default(now())
+
+  order          Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@map("order_status_history")
 }
